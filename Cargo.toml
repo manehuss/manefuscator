@@ -1,0 +1,16 @@
+[package]
+name = "manefuscator"
+version = "0.1.0"
+edition = "2021"
+description = "A Lua 5.1 source obfuscator with a custom bytecode VM"
+authors = ["manehuss"]
+
+[[bin]]
+name = "manefuscator"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true

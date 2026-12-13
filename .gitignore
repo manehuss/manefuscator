@@ -1,0 +1,5 @@
+/target
+Cargo.lock
+*.luac
+*.swp
+.DS_Store
