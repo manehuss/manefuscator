@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build
+        run: cargo build --verbose
+
+      - name: Run on sample script
+        run: |
+          cat > /tmp/sample.lua << 'EOF'
+          local function greet(name)
+              local msg = "hello, " .. name .. "!"
+              if #name > 3 and not false then
+                  print(msg)
+              elseif x == -2^2 then
+                  print("edge case")
+              end
+              return msg
+          end
+
+          local t = { a = 1, [2] = "two", 3, 4, nested = { x = 1 } }
+          for i = 1, 10, 2 do
+              greet("world" .. i)
+          end
+
+          for k, v in pairs(t) do
+              print(k, v)
+          end
+          EOF
+          cargo run -- /tmp/sample.lua
