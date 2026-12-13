@@ -5,7 +5,7 @@ pub enum Token {
     Name(String),
 
     And, Break, Do, Else, Elseif, End, False, For, Function,
-    If, In, Local, Nil, Not, Or, Repeat, Return, Then, True,
+    Goto, If, In, Local, Nil, Not, Or, Repeat, Return, Then, True,
     Until, While,
 
     Plus, Minus, Star, Slash, Percent, Caret, Hash,
