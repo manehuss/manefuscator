@@ -148,6 +148,7 @@ impl<'a> Lexer<'a> {
             "and" => Token::And, "break" => Token::Break, "do" => Token::Do,
             "else" => Token::Else, "elseif" => Token::Elseif, "end" => Token::End,
             "false" => Token::False, "for" => Token::For, "function" => Token::Function,
+            "goto" => Token::Goto,
             "if" => Token::If, "in" => Token::In, "local" => Token::Local,
             "nil" => Token::Nil, "not" => Token::Not, "or" => Token::Or,
             "repeat" => Token::Repeat, "return" => Token::Return, "then" => Token::Then,
