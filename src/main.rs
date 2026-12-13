@@ -1,6 +1,8 @@
 mod lexer;
+mod parser;
 
 use lexer::Lexer;
+use parser::Parser;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -17,7 +19,12 @@ fn main() {
     let mut lexer = Lexer::new(&src);
     let tokens = lexer.tokenize();
 
-    for t in &tokens {
-        println!("{:>4} | {:?}", t.line, t.token);
+    let mut parser = Parser::new(tokens);
+    match parser.parse_chunk() {
+        Ok(block) => println!("{:#?}", block),
+        Err(e) => {
+            eprintln!("parse error: {}", e);
+            std::process::exit(1);
+        }
     }
 }
