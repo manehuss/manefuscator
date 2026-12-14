@@ -1,8 +1,11 @@
 mod lexer;
 mod parser;
+mod transforms;
+mod emitter;
 
 use lexer::Lexer;
 use parser::Parser;
+use transforms::string_encrypt::StringEncryptor;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -20,11 +23,19 @@ fn main() {
     let tokens = lexer.tokenize();
 
     let mut parser = Parser::new(tokens);
-    match parser.parse_chunk() {
-        Ok(block) => println!("{:#?}", block),
+    let mut block = match parser.parse_chunk() {
+        Ok(b) => b,
         Err(e) => {
             eprintln!("parse error: {}", e);
             std::process::exit(1);
         }
-    }
+    };
+
+    let mut encryptor = StringEncryptor::new();
+    encryptor.encrypt_block(&mut block);
+
+    let preamble = encryptor.emit_preamble();
+    let body = emitter::emit_block(&block);
+
+    println!("{}{}", preamble, body);
 }
