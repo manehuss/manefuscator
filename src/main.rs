@@ -6,6 +6,7 @@ mod emitter;
 use lexer::Lexer;
 use parser::Parser;
 use transforms::string_encrypt::StringEncryptor;
+use transforms::number_mangle::NumberMangler;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -33,6 +34,9 @@ fn main() {
 
     let mut encryptor = StringEncryptor::new();
     encryptor.encrypt_block(&mut block);
+
+    let mut mangler = NumberMangler::new();
+    mangler.mangle_block(&mut block);
 
     let preamble = encryptor.emit_preamble();
     let body = emitter::emit_block(&block);

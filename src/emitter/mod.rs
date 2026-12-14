@@ -228,10 +228,19 @@ fn emit_expr(e: &Expr, out: &mut String) {
 }
 
 fn format_number(n: f64) -> String {
-    if n.fract() == 0.0 && n.abs() < 1e15 {
+    let s = if n.fract() == 0.0 && n.abs() < 1e15 {
         format!("{}", n as i64)
     } else {
         format!("{}", n)
+    };
+    // A bare negative literal right after a '-' operator (e.g. "x--5")
+    // would read as "--" to Lua's lexer, starting a comment that eats
+    // the rest of the line. Parenthesizing it means a '-' is always
+    // followed by '(' here, never by another '-'.
+    if s.starts_with('-') {
+        format!("({})", s)
+    } else {
+        s
     }
 }
 
