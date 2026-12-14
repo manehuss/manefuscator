@@ -1,0 +1,39 @@
+name: Obfuscate
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_path:
+        description: "Path (in this repo) to the .lua file to obfuscate"
+        required: true
+        default: "examples/input.lua"
+
+jobs:
+  obfuscate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Obfuscate
+        run: ./target/release/manefuscator "${{ github.event.inputs.input_path }}" > obfuscated_output.lua
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: obfuscated-lua
+          path: obfuscated_output.lua
