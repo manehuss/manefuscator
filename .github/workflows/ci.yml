@@ -15,6 +15,9 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+
       - name: Cache cargo
         uses: actions/cache@v4
         with:
@@ -27,7 +30,7 @@ jobs:
       - name: Build
         run: cargo build --verbose
 
-      - name: Run on sample script
+      - name: Write test script
         run: |
           cat > /tmp/sample.lua << 'EOF'
           local function greet(name)
@@ -48,5 +51,50 @@ jobs:
           for k, v in pairs(t) do
               print(k, v)
           end
+
+          -- break inside a nested if inside a while loop: exercises the
+          -- flattening pass's break-propagation correctness
+          local i = 0
+          while true do
+              i = i + 1
+              if i == 3 then
+                  print("breaking at " .. i)
+                  break
+              end
+              print("loop " .. i)
+          end
+          print("after loop, i=" .. i)
+
+          -- multiple sequential locals: exercises the hoisting fix for
+          -- cross-case variable visibility
+          local a = 1
+          local b = 2
+          local c = a + b
+          print("sum=" .. c)
+
+          -- negative literal formatting edge case
+          local neg = -5
+          print("neg=" .. neg)
+
+          -- method call + self param (renaming correctness)
+          local obj = { val = 10 }
+          function obj:getVal()
+              return self.val
+          end
+          print("method=" .. obj:getVal())
           EOF
-          cargo run -- /tmp/sample.lua
+
+      - name: Run original script
+        run: lua5.1 /tmp/sample.lua > /tmp/original_output.txt
+
+      - name: Obfuscate it
+        run: cargo run -- /tmp/sample.lua > /tmp/obfuscated.lua
+
+      - name: Show obfuscated output (for inspection)
+        run: cat /tmp/obfuscated.lua
+
+      - name: Run obfuscated script
+        run: lua5.1 /tmp/obfuscated.lua > /tmp/obfuscated_output.txt
+
+      - name: Compare outputs -- obfuscation must not change behavior
+        run: diff /tmp/original_output.txt /tmp/obfuscated_output.txt && echo "MATCH: obfuscated output is behaviorally identical"
