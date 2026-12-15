@@ -137,8 +137,18 @@ jobs:
       - name: Obfuscate it
         run: cargo run -- /tmp/sample.lua > /tmp/obfuscated.lua
 
+      - name: Report file stats and real line count
+        run: |
+          echo "byte size:"; wc -c /tmp/obfuscated.lua
+          echo "newline-delimited line count:"; wc -l /tmp/obfuscated.lua
+
       - name: Show obfuscated output (for inspection)
         run: cat /tmp/obfuscated.lua
+
+      - name: Show exact line context around any likely error zone
+        run: |
+          echo "---- real file lines 1-250, numbered by actual newlines ----"
+          awk '{print NR": "$0}' /tmp/obfuscated.lua | sed -n '1,250p'
 
       - name: Run obfuscated script
         run: lua5.1 /tmp/obfuscated.lua > /tmp/obfuscated_output.txt
