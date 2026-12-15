@@ -208,6 +208,8 @@ impl FuncCompiler {
                 }
                 if let Some(&slot) = self.locals.get(n) {
                     self.instrs.push(RInstr::SetLocal(slot));
+                } else if is_renamed_local_name(n) {
+                    return self.bail(); // upvalue write, unsupported in v1
                 } else {
                     self.instrs.push(RInstr::SetGlobal(n.clone()));
                 }
@@ -540,6 +542,11 @@ impl FuncCompiler {
             Expr::Name(n) => {
                 if let Some(&slot) = self.locals.get(n) {
                     self.instrs.push(RInstr::GetLocal(slot));
+                } else if is_renamed_local_name(n) {
+                    // looks like one of our own renamed locals, but isn't
+                    // declared in THIS function -- an upvalue reference,
+                    // which v1 doesn't support capturing.
+                    return self.bail();
                 } else {
                     self.instrs.push(RInstr::GetGlobal(n.clone()));
                 }
@@ -684,6 +691,16 @@ impl FuncCompiler {
         }
         Some(args.len() as u32)
     }
+}
+
+/// True if `name` could only have come from our own renaming pass
+/// (every renamed local uses exclusively 'I' and 'l' characters). A
+/// real global would have to coincidentally be spelled that way to
+/// cause a false positive here, which just means a missed
+/// virtualization opportunity for that rare function, never an
+/// incorrect one.
+fn is_renamed_local_name(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(|c| c == 'I' || c == 'l')
 }
 
 fn binop_symbol(op: BinOp) -> &'static str {
