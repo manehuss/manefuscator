@@ -82,6 +82,53 @@ jobs:
               return self.val
           end
           print("method=" .. obj:getVal())
+
+          -- plain functions with no nested closures: should get picked up
+          -- by VM virtualization (arithmetic, loop, table, and/or, string
+          -- concat, break inside the virtualized loop body, and a
+          -- multi-target local assigned from a function call's multiple
+          -- returns)
+          local function add(x, y)
+              local sum = x + y
+              return sum
+          end
+          print("vmadd=" .. add(3, 4))
+
+          local function fact(n)
+              local result = 1
+              for i = 1, n do
+                  result = result * i
+              end
+              return result
+          end
+          print("vmfact=" .. fact(5))
+
+          local function findFirstEven(limit)
+              local i = 1
+              while i <= limit do
+                  if i % 2 == 0 then
+                      break
+                  end
+                  i = i + 1
+              end
+              return i
+          end
+          print("vmfindeven=" .. findFirstEven(10))
+
+          local function pairOf()
+              return 10, 20
+          end
+          local function useMultiReturn()
+              local a, b = pairOf()
+              return a + b
+          end
+          print("vmmultiret=" .. useMultiReturn())
+
+          local function andOrTest(flag)
+              local r = flag and "yes" or "no"
+              return r
+          end
+          print("vmandor=" .. andOrTest(true) .. "," .. andOrTest(false))
           EOF
 
       - name: Run original script
