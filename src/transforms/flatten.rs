@@ -44,8 +44,20 @@ impl Flattener {
         format!("{}{}", prefix, n)
     }
 
+    /// Flattens every nested block in the program (loop bodies, if
+    /// bodies, function bodies) but deliberately leaves the top-level
+    /// chunk's own statement sequence alone. Flattening the chunk
+    /// itself would trap every top-level `local function` declaration
+    /// inside its own if-branch scope -- hoisting only accounts for
+    /// `local` variable declarations, not function declarations, so a
+    /// later top-level statement calling an earlier top-level function
+    /// would fail to resolve it. The top-level sequence isn't where
+    /// the obfuscation value is anyway; the interesting control flow
+    /// lives inside the functions, which this still fully flattens.
     pub fn flatten_chunk(&mut self, block: &mut Block) {
-        self.flatten_block(block);
+        for stat in &mut block.stmts {
+            self.flatten_nested(stat);
+        }
     }
 
     fn flatten_block(&mut self, block: &mut Block) {
