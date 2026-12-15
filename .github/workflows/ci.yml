@@ -144,4 +144,6 @@ jobs:
         run: lua5.1 /tmp/obfuscated.lua > /tmp/obfuscated_output.txt
 
       - name: Compare outputs -- obfuscation must not change behavior
-        run: diff /tmp/original_output.txt /tmp/obfuscated_output.txt && echo "MATCH: obfuscated output is behaviorally identical"
+        run: |
+          diff /tmp/original_output.txt /tmp/obfuscated_output.txt
+          echo "MATCH: obfuscated output is behaviorally identical"
