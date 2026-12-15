@@ -7,7 +7,7 @@
 // an array of those. `regs` holds the function's registers (its
 // params, pre-populated positionally by the caller, plus whatever
 // locals the compiler allocated beyond that).
-pub const VM_PREAMBLE: &str = r#"
+pub const VM_PREAMBLE: &str = r##"
 local function __vmrun(code, regs)
   regs = regs or {}
   local stack = {}
@@ -198,4 +198,4 @@ local function __vmrun(code, regs)
     end
   end
 end
-"#;
+"##;
