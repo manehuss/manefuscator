@@ -2,6 +2,7 @@ mod lexer;
 mod parser;
 mod transforms;
 mod emitter;
+mod vm;
 
 use lexer::Lexer;
 use parser::Parser;
@@ -34,14 +35,18 @@ fn main() {
         }
     };
 
-    // Order matters: rename first, while names are still meaningful
-    // and before any synthetic "__st"/"__brk" names exist. Flatten
-    // next, so control flow is restructured before literals get
-    // mangled. String/number mangling last, sweeping up literals
-    // introduced by the earlier passes too (e.g. flatten's own state
-    // numbers get mangled as a bonus).
+    // Order: rename first, while names are still meaningful and
+    // before any synthetic names exist. Virtualize next -- eligible
+    // function bodies get replaced with tiny VM-dispatch shells, so
+    // flatten (which runs after) naturally skips them (too small to
+    // bother flattening) rather than wastefully flattening control
+    // flow we're about to throw away anyway. String/number mangling
+    // last, sweeping up literals introduced by every earlier pass too
+    // (bytecode constants, flatten's state numbers, all get caught).
     let mut renamer = Renamer::new();
     renamer.rename_chunk(&mut block);
+
+    let virtualized_anything = vm::virtualize(&mut block);
 
     let mut flattener = Flattener::new();
     flattener.flatten_chunk(&mut block);
@@ -52,7 +57,12 @@ fn main() {
     let mut mangler = NumberMangler::new();
     mangler.mangle_block(&mut block);
 
-    let preamble = encryptor.emit_preamble();
+    let mut preamble = String::new();
+    if virtualized_anything {
+        preamble.push_str(vm::runtime::VM_PREAMBLE);
+    }
+    preamble.push_str(&encryptor.emit_preamble());
+
     let body = emitter::emit_block(&block);
 
     println!("{}{}", preamble, body);
