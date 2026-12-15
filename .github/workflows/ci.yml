@@ -16,7 +16,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install Lua 5.1
-        run: sudo apt-get update && sudo apt-get install -y lua5.1
+        run: sudo apt-get update || true; sudo apt-get install -y lua5.1
 
       - name: Cache cargo
         uses: actions/cache@v4
