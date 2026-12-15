@@ -155,14 +155,13 @@ impl StringEncryptor {
             }
             out.push_str("},");
         }
-        out.push_str(
-            "};local __C={};\
-             local function __d(i)\
-             local c=__C[i] if c then return c end\
-             local e=__S[i] local k=e[1] local t={}\
-             for j=2,#e do local kb=(k+j-2)%256 t[j-1]=string.char((e[j]-kb)%256) end\
-             local s=table.concat(t) __C[i]=s return s end;",
-        );
+        out.push_str("}; ");
+        out.push_str("local __C={}; ");
+        out.push_str("local function __d(i) ");
+        out.push_str("local c=__C[i] if c then return c end ");
+        out.push_str("local e=__S[i] local k=e[1] local t={} ");
+        out.push_str("for j=2,#e do local kb=(k+j-2)%256 t[j-1]=string.char((e[j]-kb)%256) end ");
+        out.push_str("local s=table.concat(t) __C[i]=s return s end; ");
         out
     }
 }
