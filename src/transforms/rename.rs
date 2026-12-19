@@ -151,16 +151,19 @@ impl Renamer {
                     // visible inside its own body (recursion) and in
                     // the rest of the enclosing scope from here on
                     name.path[0] = self.declare(&name.path[0]);
-                } else if name.path.len() == 1 && !has_method {
-                    // plain `function foo(...)`: if `foo` already
-                    // names a local in scope, this assigns to it, so
-                    // resolve; otherwise it's a genuine global, leave it.
+                } else {
+                    // path[0] is always a plain variable reference --
+                    // local or global -- whether this is `function
+                    // foo(...)`, `function t.f()`, or `function
+                    // obj:method()`. Only path[1..] and the :method
+                    // name itself are genuine table-field strings;
+                    // those are never renamed (handled below).
                     if let Some(renamed) = self.resolve(&name.path[0]) {
                         name.path[0] = renamed;
                     }
                 }
-                // dotted paths (`function t.f()`) and `:method` names
-                // are table fields, never renamed.
+                // dotted paths beyond path[0] (`function t.f()`'s `f`)
+                // and `:method` names are table fields, never renamed.
 
                 self.push_scope();
                 if has_method {

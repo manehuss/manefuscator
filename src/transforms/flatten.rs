@@ -3,7 +3,7 @@
 // dispatcher, so the real execution order isn't visible from reading
 // the statement list top to bottom.
 //
-// Two correctness traps this specifically guards against:
+// Correctness traps this specifically guards against:
 //
 // 1. Scoping: each `if __st==K then ... end` arm is its own lexical
 //    block in Lua, so a `local x` declared in one arm is NOT visible
@@ -22,6 +22,13 @@
 //    then break the synthetic loop; right after the dispatcher, `if
 //    flag then break end` re-raises a real break to keep propagating
 //    outward. This composes correctly across nested flattening levels.
+//
+// 3. Lua 5.1 requires BOTH `return` and `break` to be the absolute
+//    last statement in their block -- nothing may follow either, not
+//    even each other. The last case's injected exit-break must only
+//    be added when the original final statement doesn't already
+//    terminate the block on its own (i.e. isn't itself a return or
+//    break), or we'd emit invalid "return x;break;".
 //
 // Blocks containing `goto`/`::label::` are left untouched entirely --
 // flattening would scramble jump targets in ways this pass doesn't
@@ -95,6 +102,14 @@ impl Flattener {
                 };
             }
 
+            // Lua 5.1 requires return/break to be the absolute last
+            // statement in their block -- if the original final
+            // statement already terminates the block on its own, we
+            // must not follow it with anything, not even our own
+            // exit-break (checked before rewrite_breaks, since that
+            // would wrap a bare Break in a Do-block, changing the shape).
+            let already_terminates = matches!(stmt, Stat::Return(_) | Stat::Break);
+
             if rewrite_breaks(&mut stmt, &flag_var) {
                 used_flag = true;
             }
@@ -105,7 +120,7 @@ impl Flattener {
                     targets: vec![Expr::Name(state_var.clone())],
                     exprs: vec![Expr::Number((i + 2) as f64)],
                 });
-            } else {
+            } else if !already_terminates {
                 case_stmts.push(Stat::Break);
             }
 
