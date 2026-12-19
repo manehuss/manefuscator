@@ -1,4 +1,5 @@
 name: CI
+# re-trigger after enabling workflow write permissions
 
 on:
   push:
