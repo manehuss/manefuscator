@@ -137,18 +137,15 @@ jobs:
       - name: Obfuscate it
         run: cargo run -- /tmp/sample.lua > /tmp/obfuscated.lua
 
-      - name: Report file stats and real line count
+      - name: Commit obfuscated output for inspection
         run: |
-          echo "byte size:"; wc -c /tmp/obfuscated.lua
-          echo "newline-delimited line count:"; wc -l /tmp/obfuscated.lua
-
-      - name: Show obfuscated output (for inspection)
-        run: cat /tmp/obfuscated.lua
-
-      - name: Show exact line context around any likely error zone
-        run: |
-          echo "---- real file lines 1-250, numbered by actual newlines ----"
-          awk '{print NR": "$0}' /tmp/obfuscated.lua | sed -n '1,250p'
+          cp /tmp/obfuscated.lua debug_output.lua
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add debug_output.lua
+          git commit -m "CI debug: obfuscated output snapshot [skip ci]" || echo "nothing to commit"
+          git pull --rebase origin main || true
+          git push || echo "push failed, continuing"
 
       - name: Run obfuscated script
         run: lua5.1 /tmp/obfuscated.lua > /tmp/obfuscated_output.txt
