@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>manefuscator</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2f3a;
+    --text: #e6e8eb;
+    --muted: #9aa3b2;
+    --accent: #6ea8fe;
+    --accent-dim: #3d5a8a;
+    --mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --border: #dde1e7;
+      --text: #15181e;
+      --muted: #5b6472;
+      --accent: #2563eb;
+      --accent-dim: #c7d7fb;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 2rem 1.25rem 1rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  header h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1.25rem 3rem;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+  .panel h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    resize: vertical;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 0.75rem;
+  }
+  input[type="file"] {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .toggles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.6rem 1rem;
+  }
+  label.toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  label.toggle input {
+    margin-top: 0.2rem;
+  }
+  label.toggle span.desc {
+    display: block;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  button {
+    background: var(--accent);
+    color: #0b0d11;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled {
+    background: var(--accent-dim);
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  #status {
+    font-size: 0.85rem;
+    color: var(--muted);
+    min-height: 1.2em;
+  }
+  #status.error { color: #e5484d; }
+  #status.ok { color: #3dd68c; }
+  footer {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1.25rem 2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>manefuscator</h1>
+  <p>Lua 5.1 obfuscator &mdash; runs entirely in your browser via WebAssembly. Nothing you paste or upload leaves this page.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Input</h2>
+    <textarea id="input" placeholder="-- paste your Lua 5.1 source here, or upload a file below"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".lua,text/plain" />
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Options</h2>
+    <div class="toggles">
+      <label class="toggle">
+        <input type="checkbox" id="opt-rename" checked />
+        <span>
+          Rename locals
+          <span class="desc">Scope-aware, confusable I/l names</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-flatten" checked />
+        <span>
+          Flatten control flow
+          <span class="desc">if/while/for become a state dispatcher</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-strings" checked />
+        <span>
+          Encrypt strings
+          <span class="desc">Literal strings replaced with decode calls</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-numbers" checked />
+        <span>
+          Mangle numbers
+          <span class="desc">Integer literals rewritten as arithmetic</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-vm" checked />
+        <span>
+          Virtualize eligible functions
+          <span class="desc">Compiles simple functions to custom bytecode (forces Rename on)</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <button id="run" disabled>Loading engine&hellip;</button>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Output</h2>
+    <textarea id="output" readonly placeholder="Obfuscated output appears here"></textarea>
+    <div class="row">
+      <button id="download" class="secondary" disabled>Download .lua</button>
+      <button id="copy" class="secondary" disabled>Copy to clipboard</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Source: <a href="https://github.com/manehuss/manefuscator">github.com/manehuss/manefuscator</a>
+</footer>
+
+<script type="module">
+  import init, { obfuscate_js } from './pkg/manefuscator.js';
+
+  const runBtn = document.getElementById('run');
+  const downloadBtn = document.getElementById('download');
+  const copyBtn = document.getElementById('copy');
+  const statusEl = document.getElementById('status');
+  const inputEl = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const fileEl = document.getElementById('file');
+  const vmToggle = document.getElementById('opt-vm');
+  const renameToggle = document.getElementById('opt-rename');
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className = cls || '';
+  }
+
+  // Virtualization's correctness depends on renaming having run;
+  // reflect that in the UI rather than silently overriding it.
+  function syncRenameLock() {
+    if (vmToggle.checked) {
+      renameToggle.checked = true;
+      renameToggle.disabled = true;
+    } else {
+      renameToggle.disabled = false;
+    }
+  }
+  vmToggle.addEventListener('change', syncRenameLock);
+  syncRenameLock();
+
+  fileEl.addEventListener('change', () => {
+    const file = fileEl.files[0];
+    if (!file) return;
+    file.text().then(text => { inputEl.value = text; });
+  });
+
+  init()
+    .then(() => {
+      runBtn.disabled = false;
+      runBtn.textContent = 'Obfuscate';
+      setStatus('Engine ready.');
+    })
+    .catch(err => {
+      setStatus('Failed to load the WebAssembly engine: ' + err, 'error');
+    });
+
+  runBtn.addEventListener('click', () => {
+    const src = inputEl.value;
+    if (!src.trim()) {
+      setStatus('Paste or upload some Lua source first.', 'error');
+      return;
+    }
+    try {
+      const result = obfuscate_js(
+        src,
+        renameToggle.checked,
+        document.getElementById('opt-flatten').checked,
+        document.getElementById('opt-strings').checked,
+        document.getElementById('opt-numbers').checked,
+        vmToggle.checked
+      );
+      outputEl.value = result;
+      downloadBtn.disabled = false;
+      copyBtn.disabled = false;
+      setStatus('Done.', 'ok');
+    } catch (err) {
+      outputEl.value = '';
+      downloadBtn.disabled = true;
+      copyBtn.disabled = true;
+      setStatus('Error: ' + err, 'error');
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const blob = new Blob([outputEl.value], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'obfuscated.lua';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(outputEl.value).then(() => {
+      setStatus('Copied to clipboard.', 'ok');
+    });
+  });
+</script>
+
+</body>
+</html>
