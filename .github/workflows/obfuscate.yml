@@ -38,7 +38,7 @@ jobs:
       - name: Obfuscate (workflow_dispatch, single explicit path)
         if: github.event_name == 'workflow_dispatch'
         run: |
-          ./target/release/manefuscator "${{ github.event.inputs.input_path }}" > obfuscated_output.lua
+          ./target/release/manefuscator --no-virtualize "${{ github.event.inputs.input_path }}" > obfuscated_output.lua
 
       - name: Upload result (workflow_dispatch)
         if: github.event_name == 'workflow_dispatch'
@@ -61,9 +61,9 @@ jobs:
             [ -f "$f" ] || continue
             out="examples/$(basename "$f" .lua).obf.lua"
             echo "obfuscating $f -> $out"
-            ./target/release/manefuscator "$f" > "$out"
+            ./target/release/manefuscator --no-virtualize "$f" > "$out"
             git add "$out"
           done
-          git commit -m "Obfuscate: $changed [skip ci]" || echo "nothing to commit"
+          git commit -m "Obfuscate (--no-virtualize): $changed [skip ci]" || echo "nothing to commit"
           git pull --rebase origin main || true
           git push || echo "push failed, continuing"
