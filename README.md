@@ -11,16 +11,28 @@ A Lua 5.1 source-code obfuscator written in Rust, built for protecting your own 
 
 ## Status
 
-Early development. Lexer is functional; parser/AST, transforms, and VM compiler are in progress.
+Early development. Lexer is functional; parser/AST and transforms are working. The VM compiler (virtualization) has a known bug -- see Known issues.
 
 ## Usage
 
 ```bash
 cargo build --release
-./target/release/manefuscator path/to/script.lua -o obfuscated.lua
+./target/release/manefuscator path/to/script.lua > obfuscated.lua
 ```
 
-(CLI args not wired up yet — placeholder.)
+All passes run by default. Disable individual passes with flags:
+
+```
+--no-rename           skip identifier renaming
+--no-flatten          skip control-flow flattening
+--no-encrypt-strings  skip string encryption
+--no-mangle-numbers   skip number mangling
+--no-virtualize       skip VM virtualization (see Known issues)
+```
+
+## Known issues
+
+- Virtualization (`src/vm/compiler.rs`, `src/vm/runtime.rs`) can emit a `CALL` that invokes a nil value at runtime (`runtime.rs` `__vmrun`, the `local results = { f(unpack(args, 1, nargs)) }` line). Root cause not yet isolated. Until it's fixed, pass `--no-virtualize` on anything you're shipping to a live target.
 
 ## License
 
