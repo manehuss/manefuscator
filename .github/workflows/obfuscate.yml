@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -33,31 +35,35 @@ jobs:
       - name: Build
         run: cargo build --release
 
-      - name: Resolve input path
-        id: resolve
+      - name: Obfuscate (workflow_dispatch, single explicit path)
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "path=${{ github.event.inputs.input_path }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "path=examples/secure-loader.lua" >> "$GITHUB_OUTPUT"
-          fi
+          ./target/release/manefuscator "${{ github.event.inputs.input_path }}" > obfuscated_output.lua
 
-      - name: Obfuscate
-        run: ./target/release/manefuscator "${{ steps.resolve.outputs.path }}" > obfuscated_output.lua
-
-      - name: Upload result
+      - name: Upload result (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: obfuscated-lua
           path: obfuscated_output.lua
 
-      - name: Commit obfuscated output for viewing on github.com
+      - name: Obfuscate changed examples (push) and commit output
+        if: github.event_name != 'workflow_dispatch'
         run: |
-          out="$(basename "${{ steps.resolve.outputs.path }}" .lua).obf.lua"
-          cp obfuscated_output.lua "examples/$out"
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git add "examples/$out"
-          git commit -m "Obfuscate: ${{ steps.resolve.outputs.path }} [skip ci]" || echo "nothing to commit"
+          changed=$(git diff --name-only HEAD~1 HEAD -- 'examples/*.lua' | grep -v '\.obf\.lua$' || true)
+          if [ -z "$changed" ]; then
+            echo "no changed examples/*.lua (source) files in this push"
+            exit 0
+          fi
+          for f in $changed; do
+            [ -f "$f" ] || continue
+            out="examples/$(basename "$f" .lua).obf.lua"
+            echo "obfuscating $f -> $out"
+            ./target/release/manefuscator "$f" > "$out"
+            git add "$out"
+          done
+          git commit -m "Obfuscate: $changed [skip ci]" || echo "nothing to commit"
           git pull --rebase origin main || true
           git push || echo "push failed, continuing"
