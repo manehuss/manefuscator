@@ -1,6 +1,10 @@
 name: Obfuscate
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'examples/**.lua'
   workflow_dispatch:
     inputs:
       input_path:
@@ -29,11 +33,31 @@ jobs:
       - name: Build
         run: cargo build --release
 
+      - name: Resolve input path
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "path=${{ github.event.inputs.input_path }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=examples/secure-loader.lua" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Obfuscate
-        run: ./target/release/manefuscator "${{ github.event.inputs.input_path }}" > obfuscated_output.lua
+        run: ./target/release/manefuscator "${{ steps.resolve.outputs.path }}" > obfuscated_output.lua
 
       - name: Upload result
         uses: actions/upload-artifact@v4
         with:
           name: obfuscated-lua
           path: obfuscated_output.lua
+
+      - name: Commit obfuscated output for viewing on github.com
+        run: |
+          out="$(basename "${{ steps.resolve.outputs.path }}" .lua).obf.lua"
+          cp obfuscated_output.lua "examples/$out"
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add "examples/$out"
+          git commit -m "Obfuscate: ${{ steps.resolve.outputs.path }} [skip ci]" || echo "nothing to commit"
+          git pull --rebase origin main || true
+          git push || echo "push failed, continuing"
