@@ -1,4 +1,5 @@
 -- ManeHub loader | the hub source is not on GitHub, it comes from the worker only after a whitelist or key check
+-- obfuscation input, tracked by .github/workflows/obfuscate.yml
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
