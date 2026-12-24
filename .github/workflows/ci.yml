@@ -49,8 +49,11 @@ jobs:
               greet("world" .. i)
           end
 
+          -- tables stringify to a per-process heap address, which differs
+          -- between any two runs; print the type instead so the diff only
+          -- sees deterministic output
           for k, v in pairs(t) do
-              print(k, v)
+              print(k, type(v) == "table" and "table" or v)
           end
 
           -- break inside a nested if inside a while loop: exercises the
