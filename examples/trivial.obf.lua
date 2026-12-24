@@ -1,0 +1,1 @@
+local __S={{154,17,10,14,8,7,13,7},}; local __C={}; local function __d(i) local c=__C[i] if c then return c end local e=__S[i] local k=e[1] local t={} for j=2,#e do local kb=(k+j-2)%256 t[j-1]=string.char((e[j]-kb)%256) end local s=table.concat(t) __C[i]=s return s end; local II=__d((5085+(-5084)));print(II);
