@@ -7,6 +7,7 @@ fn print_usage() {
     eprintln!("  --no-encrypt-strings  skip string encryption");
     eprintln!("  --no-mangle-numbers   skip number mangling");
     eprintln!("  --no-virtualize       skip VM virtualization (WIP, known issue: see #1)");
+    eprintln!("  --no-anti-logger      skip the anti-env-logger runtime check");
     eprintln!("All passes run by default.");
 }
 
@@ -23,6 +24,7 @@ fn main() {
             "--no-encrypt-strings" => opts.encrypt_strings = false,
             "--no-mangle-numbers" => opts.mangle_numbers = false,
             "--no-virtualize" => opts.virtualize = false,
+            "--no-anti-logger" => opts.anti_env_logger = false,
             "-h" | "--help" => {
                 print_usage();
                 std::process::exit(0);
