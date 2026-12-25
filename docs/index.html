@@ -13,6 +13,7 @@
     --muted: #9aa3b2;
     --accent: #6ea8fe;
     --accent-dim: #3d5a8a;
+    --warn: #e5a13d;
     --mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
   }
   @media (prefers-color-scheme: light) {
@@ -24,6 +25,7 @@
       --muted: #5b6472;
       --accent: #2563eb;
       --accent-dim: #c7d7fb;
+      --warn: #a15c00;
     }
   }
   * { box-sizing: border-box; }
@@ -112,6 +114,9 @@
     color: var(--muted);
     font-size: 0.78rem;
   }
+  label.toggle span.desc.warn {
+    color: var(--warn);
+  }
   button {
     background: var(--accent);
     color: #0b0d11;
@@ -196,10 +201,17 @@
         </span>
       </label>
       <label class="toggle">
-        <input type="checkbox" id="opt-vm" checked />
+        <input type="checkbox" id="opt-vm" />
         <span>
           Virtualize eligible functions
-          <span class="desc">Compiles simple functions to custom bytecode (forces Rename on)</span>
+          <span class="desc warn">Known bug: can emit a nil-call crash at runtime (forces Rename on). Off by default until fixed.</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="opt-anti-logger" checked />
+        <span>
+          Anti-env-logger check
+          <span class="desc">Halts if print/warn/HttpGet/loadstring look hooked. No-op where the check isn't supported.</span>
         </span>
       </label>
     </div>
@@ -286,7 +298,8 @@
         document.getElementById('opt-flatten').checked,
         document.getElementById('opt-strings').checked,
         document.getElementById('opt-numbers').checked,
-        vmToggle.checked
+        vmToggle.checked,
+        document.getElementById('opt-anti-logger').checked
       );
       outputEl.value = result;
       downloadBtn.disabled = false;
