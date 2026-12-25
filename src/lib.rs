@@ -10,6 +10,7 @@ use transforms::rename::Renamer;
 use transforms::flatten::Flattener;
 use transforms::string_encrypt::StringEncryptor;
 use transforms::number_mangle::NumberMangler;
+use transforms::anti_logger::ANTI_LOGGER_PREAMBLE;
 use wasm_bindgen::prelude::*;
 
 /// Which passes to run. All on by default (matching the CLI's
@@ -20,6 +21,7 @@ pub struct ObfuscateOptions {
     pub encrypt_strings: bool,
     pub mangle_numbers: bool,
     pub virtualize: bool,
+    pub anti_env_logger: bool,
 }
 
 impl Default for ObfuscateOptions {
@@ -30,6 +32,7 @@ impl Default for ObfuscateOptions {
             encrypt_strings: true,
             mangle_numbers: true,
             virtualize: true,
+            anti_env_logger: true,
         }
     }
 }
@@ -69,7 +72,15 @@ pub fn obfuscate_with_options(source: &str, opts: &ObfuscateOptions) -> Result<S
         flattener.flatten_chunk(&mut block);
     }
 
+    // Anti-logger check always runs first, ahead of the VM preamble
+    // and the string decoder: it has to observe the raw globals
+    // before anything else in this script's own preamble could touch
+    // them, and it must not itself depend on __d or __vmrun existing.
     let mut preamble = String::new();
+    if opts.anti_env_logger {
+        preamble.push_str(ANTI_LOGGER_PREAMBLE);
+    }
+
     if virtualized_anything {
         preamble.push_str(vm::runtime::VM_PREAMBLE);
     }
@@ -100,7 +111,8 @@ pub fn obfuscate_js(
     encrypt_strings: bool,
     mangle_numbers: bool,
     virtualize: bool,
+    anti_env_logger: bool,
 ) -> Result<String, JsValue> {
-    let opts = ObfuscateOptions { rename, flatten, encrypt_strings, mangle_numbers, virtualize };
+    let opts = ObfuscateOptions { rename, flatten, encrypt_strings, mangle_numbers, virtualize, anti_env_logger };
     obfuscate_with_options(source, &opts).map_err(|e| JsValue::from_str(&e))
 }
